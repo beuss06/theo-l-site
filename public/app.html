@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Théo — Espace</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg">
+  <header class="topbar">
+    <div class="brand" id="logo-theo">🎮 Théo</div>
+    <nav class="nav">
+      <button class="tab-btn" data-tab="home">Accueil</button>
+      <button class="tab-btn" data-tab="jeux">Jeux</button>
+      <button class="tab-btn" data-tab="devoirs">Devoirs</button>
+      <button id="parent-gear" class="btn small" aria-label="Réglages">⚙️</button>
+      <button id="logout-btn" class="btn danger small">Déconnexion</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section id="tab-home" class="tab active">
+      <div class="grid-hero">
+        <div>
+          <h1>Salut <span id="user-name">utilisateur</span> 👋</h1>
+          <p class="muted">Choisis un jeu pour t’échauffer, ou fais un petit exercice rapide.</p>
+          <div class="cta-row">
+            <a class="btn primary" data-open="jeux">Jouer maintenant</a>
+            <a class="btn" data-open="devoirs">Commencer un exercice</a>
+          </div>
+        </div>
+        <div class="xp">
+          <div class="xp-badge">
+            <div class="xp-stars" id="xp-stars">★ ★ ★</div>
+            <small class="muted">Tes étoiles du jour</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-jeux" class="tab">
+      <h2>Jeux</h2>
+      <div class="cards">
+        <article class="card game" data-game="math-rapid">
+          <h3>Calcul éclair</h3>
+          <p class="muted">Additions / soustractions, difficulté réglable.</p>
+          <button class="btn primary play-btn" data-game="math-rapid">Jouer</button>
+        </article>
+        <article class="card game" data-game="memory">
+          <h3>Mémo emoji</h3>
+          <p class="muted">Retrouve les paires d’emojis. Mémoire + vitesse.</p>
+          <button class="btn primary play-btn" data-game="memory">Jouer</button>
+        </article>
+        <article class="card game" data-game="french-words">
+          <h3>Mots malins</h3>
+          <p class="muted">Trouve la bonne syllabe manquante.</p>
+          <button class="btn primary play-btn" data-game="french-words">Jouer</button>
+        </article>
+      </div>
+      <div id="game-root" class="game-root" hidden></div>
+    </section>
+
+    <section id="tab-devoirs" class="tab">
+      <h2>Devoirs rapides</h2>
+      <div class="card">
+        <p class="muted">Exercice : 10 calculs. Obtiens 8/10 pour gagner ⭐</p>
+        <button id="start-exo" class="btn">Lancer</button>
+        <div id="exo-root" class="exo-root" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mode Parent avec Enregistrer / Annuler -->
+  <div id="parent-overlay" class="overlay" hidden>
+    <div class="panel" role="dialog" aria-modal="true" aria-label="Mode Parent">
+      <div class="panel-header">
+        <h3>Mode Parent</h3>
+        <button id="parent-close" class="btn small" type="button">✖</button>
+      </div>
+      <div id="parent-panel" class="stack">
+        <div class="stack">
+          <label for="difficulty">Difficulté des calculs</label>
+          <select id="difficulty">
+            <option value="20">≤ 20 (CE1)</option>
+            <option value="50">≤ 50</option>
+            <option value="100">≤ 100</option>
+          </select>
+          <small class="muted">Affecte "Calcul éclair" et "Devoirs (10 calculs)".</small>
+        </div>
+        <div class="stack">
+          <h4>Historique (les 20 derniers)</h4>
+          <div id="scores-view" class="card" style="max-height:220px;overflow:auto"></div>
+        </div>
+        <div class="stack" style="gap:8px">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end">
+            <button id="parent-cancel" class="btn">Annuler</button>
+            <button id="parent-save" class="btn primary">Enregistrer</button>
+          </div>
+          <small id="parent-status" class="muted"></small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="foot muted" style="margin-top:24px;text-align:center">
+    <small>Créé par : <strong>Sébastien LEGRAND</strong> — <strong>beta v0.6</strong></small>
+  </footer>
+
+  <script src="/js/app.js?v=061" type="module"></script>
+<script src="/js/games/math-rapid.js?v=061" type="module"></script>
+<script src="/js/games/memory.js?v=061" type="module"></script>
+<script src="/js/games/french-words.js?v=061" type="module"></script>
+
+</body>
+</html>
