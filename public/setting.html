@@ -1,0 +1,69 @@
+<!-- public/settings.html -->
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Options · Théo-L</title>
+  <link rel="stylesheet" href="/css/app.css" />
+  <script type="module">
+    import { apiGet, apiPatch, byId, setText, logoutThenGoHome } from '/js/api.js';
+    let me = null;
+
+    async function loadMe() {
+      const res = await apiGet('/api/me').catch(()=>({ok:false}));
+      if (!res.ok) return location.href='/';
+      me = res.user;
+      setText('who', `${me.name || me.email} (${me.role})`);
+    }
+
+    async function loadSettings(){
+      const r = await apiGet('/api/settings'); // nécessite requireAuth
+      const diff = r.settings?.difficulty ?? 20;
+      byId('difficulty').value = diff;
+    }
+
+    async function saveSettings(e){
+      e.preventDefault();
+      const difficulty = Number(byId('difficulty').value);
+      const r = await apiPatch('/api/settings', { difficulty });
+      if (r.ok) alert('Options enregistrées');
+      else alert('Erreur');
+    }
+
+    document.addEventListener('DOMContentLoaded', async ()=>{
+      await loadMe();
+      await loadSettings();
+      byId('form').addEventListener('submit', saveSettings);
+      byId('btnLogout').addEventListener('click', logoutThenGoHome);
+    });
+  </script>
+</head>
+<body>
+  <header>
+    <div class="container row" style="align-items:center">
+      <div><strong>Options</strong> — <span id="who" class="muted">...</span></div>
+      <div style="margin-left:auto"><button id="btnLogout" class="btn btn-warning">Se déconnecter</button></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h2>Réglages personnels</h2>
+      <form id="form" class="row">
+        <div class="col">
+          <label>Difficulté</label>
+          <input id="difficulty" type="number" min="10" max="200" step="1" value="20" />
+        </div>
+        <div class="col" style="align-self:flex-end">
+          <button class="btn">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <footer>
+    Créé par : Sébastien LEGRAND — Beta 0.7
+  </footer>
+</body>
+</html>

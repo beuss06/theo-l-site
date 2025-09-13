@@ -1,0 +1,92 @@
+<!-- public/child.html -->
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Enfant · Théo-L</title>
+  <link rel="stylesheet" href="/css/app.css" />
+  <script type="module">
+    import { apiGet, apiPost, byId, renderTable, logoutThenGoHome } from '/js/api.js';
+
+    async function loadMe() {
+      const me = await apiGet('/api/me').catch(()=>({ok:false}));
+      if (!me.ok) return location.href='/';
+      document.getElementById('who').textContent = `${me.user.name || me.user.email} (${me.user.role})`;
+    }
+
+    async function sendScore(e){
+      e.preventDefault();
+      const game = byId('game').value;
+      const value = Number(byId('value').value);
+      if (!game || !Number.isFinite(value)) return alert('Remplis le jeu et un score numérique');
+      const payload = { niveau: 1, temps: 15 }; // exemple
+      const r = await apiPost('/api/scores', { game, value, payload });
+      if (r.ok) { alert('Score envoyé !'); await loadLeaderboard(); }
+      else alert('Erreur envoi score');
+    }
+
+    async function loadLeaderboard(){
+      const res = await fetch('/api/leaderboard/calcul-mental');
+      if (!res.ok) return;
+      const data = await res.json();
+      const rows = (data.leaderboard||[]).map((s, i)=>({
+        rank: i+1,
+        player: s.user?.name || s.user?.email || '—',
+        value: s.value
+      }));
+      renderTable('lbTable', rows, [
+        { key:'rank', label:'#' },
+        { key:'player', label:'Joueur' },
+        { key:'value', label:'Score' },
+      ]);
+    }
+
+    document.addEventListener('DOMContentLoaded', async ()=>{
+      await loadMe();
+      await loadLeaderboard();
+      byId('scoreForm').addEventListener('submit', sendScore);
+      byId('btnLogout').addEventListener('click', logoutThenGoHome);
+    });
+  </script>
+</head>
+<body>
+  <header>
+    <div class="container row" style="align-items:center">
+      <div><strong>Espace Enfant</strong> — <span id="who" class="muted">...</span></div>
+      <div style="margin-left:auto"><button id="btnLogout" class="btn btn-warning">Se déconnecter</button></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h2>Envoyer un score (exemple)</h2>
+      <form id="scoreForm" class="row">
+        <div class="col">
+          <label>Jeu</label>
+          <select id="game">
+            <option value="calcul-mental">Calcul mental</option>
+            <option value="memo">Mémo</option>
+          </select>
+        </div>
+        <div class="col">
+          <label>Score</label>
+          <input id="value" type="number" min="0" step="1" value="10" />
+        </div>
+        <div class="col" style="align-self:flex-end">
+          <button class="btn">Envoyer</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Leaderboard — Calcul mental</h2>
+      <div id="lbTable"></div>
+    </div>
+  </main>
+
+  <footer>
+    Créé par : Sébastien LEGRAND — Beta 0.7
+  </footer>
+</body>
+</html>

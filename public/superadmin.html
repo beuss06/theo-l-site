@@ -1,0 +1,127 @@
+<!-- public/superadmin.html -->
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Superadmin · Théo-L</title>
+  <link rel="stylesheet" href="/css/app.css" />
+  <script type="module">
+    import { apiGet, apiPost, byId, renderTable, logoutThenGoHome } from '/js/api.js';
+
+    async function loadMe() {
+      // Vérifie la session + affiche un welcome
+      const me = await apiGet('/api/me').catch(()=>({ ok:false }));
+      if (!me.ok) return location.href='/';
+      document.getElementById('who').textContent = `${me.user.name || me.user.email} (${me.user.role})`;
+    }
+
+    async function refreshUsers(){
+      const res = await fetch('/api/users'); // réservé SUPERADMIN
+      if (!res.ok) { alert('Accès refusé (utilisateurs)'); return; }
+      const data = await res.json();
+      const rows = data.users || [];
+      renderTable('usersTable', rows, [
+        { key:'id', label:'ID' },
+        { key:'email', label:'Email' },
+        { key:'name', label:'Nom' },
+        { key:'role', label:'Rôle' },
+        { key:'status', label:'Statut' },
+      ]);
+      byId('usersCount').textContent = rows.length;
+    }
+
+    async function createUser(e){
+      e.preventDefault();
+      const email = byId('email').value.trim();
+      const name  = byId('name').value.trim();
+      const role  = byId('role').value;
+      if(!email || !role){ alert('email et rôle requis'); return; }
+      const r = await fetch('/api/users', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ email, name, role })
+      });
+      if (!r.ok) { const t = await r.text(); alert('Erreur: ' + t); return; }
+      byId('userForm').reset();
+      refreshUsers();
+      alert('Utilisateur créé avec mot de passe temporaire "changeme"');
+    }
+
+    async function loadLeaderboard() {
+      // Exemple pour un jeu "calcul-mental"
+      const res = await fetch('/api/leaderboard/calcul-mental');
+      if (!res.ok) return;
+      const data = await res.json();
+      const rows = (data.leaderboard||[]).map((s, i) => ({
+        rank: i+1,
+        player: s.user?.name || s.user?.email || '—',
+        value: s.value,
+      }));
+      renderTable('lbTable', rows, [
+        { key:'rank', label:'#' },
+        { key:'player', label:'Joueur' },
+        { key:'value', label:'Score' },
+      ]);
+    }
+
+    document.addEventListener('DOMContentLoaded', async ()=>{
+      await loadMe();
+      await refreshUsers();
+      await loadLeaderboard();
+      byId('userForm').addEventListener('submit', createUser);
+      byId('btnLogout').addEventListener('click', logoutThenGoHome);
+    });
+  </script>
+</head>
+<body>
+  <header>
+    <div class="container row" style="align-items:center">
+      <div><strong>Superadmin</strong> — <span id="who" class="muted">...</span></div>
+      <div style="margin-left:auto"><button id="btnLogout" class="btn btn-warning">Se déconnecter</button></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h2>Créer un utilisateur</h2>
+      <form id="userForm" class="row">
+        <div class="col">
+          <label>Email</label>
+          <input id="email" type="email" required placeholder="ex: theo@theo-l.com" />
+        </div>
+        <div class="col">
+          <label>Nom (optionnel)</label>
+          <input id="name" type="text" placeholder="ex: Théo" />
+        </div>
+        <div class="col">
+          <label>Rôle</label>
+          <select id="role">
+            <option value="CHILD">Enfant</option>
+            <option value="ADMIN">Parent</option>
+            <option value="SUPERADMIN">Superadmin</option>
+          </select>
+        </div>
+        <div class="col" style="align-self:flex-end">
+          <button class="btn">Créer</button>
+        </div>
+      </form>
+      <p class="muted" style="margin-top:8px">Le mot de passe initial est <code>changeme</code>. À changer après première connexion.</p>
+    </div>
+
+    <div class="card">
+      <h2>Utilisateurs <span class="muted" id="usersCount"></span></h2>
+      <div id="usersTable"></div>
+    </div>
+
+    <div class="card">
+      <h2>Leaderboard — Calcul mental</h2>
+      <div id="lbTable"></div>
+    </div>
+  </main>
+
+  <footer>
+    Créé par : Sébastien LEGRAND — Beta 0.7
+  </footer>
+</body>
+</html>

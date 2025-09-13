@@ -1,43 +1,61 @@
-// Prisma ORM — schéma pour SQLite (dev)
-
+// ---------- Prisma Client ----------
 generator client {
   provider = "prisma-client-js"
 }
 
+// ---------- Datasource (SQLite via .env:DATABASE_URL) ----------
+// Exemple .env : DATABASE_URL="file:./dev.db" (dev) ou "file:./prod.db" (prod)
 datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
-// SQLite ne supporte pas ENUM/JSON nativement.
-// On utilise String pour 'role' et 'payload' (JSON stringifié).
-
+// ---------- Modèle Utilisateur ----------
+// - role   : "SUPERADMIN" | "ADMIN" | "CHILD" (validé côté code)
+// - status : "ACTIVE" | "DISABLED" (validé côté code)
+// - settings : relation 1–1 vers Setting (préférences de l’utilisateur)
 model User {
-  id           String    @id @default(cuid())
+  id           Int       @id @default(autoincrement())
   email        String    @unique
-  name         String
-  role         String    @default("CHILD")
+  name         String?
   passwordHash String
+  role         String    @default("CHILD")
+  status       String    @default("ACTIVE")
   createdAt    DateTime  @default(now())
-  settings     Setting?
+  updatedAt    DateTime  @default(now()) @updatedAt
+
+  // 1–N vers Score
   scores       Score[]
+
+  // 1–1 vers Setting (optionnel au début, on peut créer après)
+  settings     Setting?
 }
 
+// ---------- Modèle Setting (préférences par utilisateur) ----------
+// - 1–1 strict avec User : une ligne de Setting par user
+// - userId est la PK (et FK) -> simple et efficace
 model Setting {
-  id         String   @id @default(cuid())
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId     String   @unique
-  difficulty Int      @default(20)
+  userId     Int     @id
+  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  difficulty Int     @default(20) // exemple : niveau de difficulté par défaut
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
 }
 
+// ---------- Modèle Score ----------
 model Score {
-  id        String    @id @default(cuid())
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String
-  game      String
-  payload   String
-  createdAt DateTime  @default(now())
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId, game, createdAt])
+  game      String   // identifiant du jeu (ex: "calcul-mental")
+  value     Int      // score numérique
+  payload   String?  // JSON sérialisé optionnel
+
+  createdAt DateTime @default(now())
+
+  @@index([game])
+  @@index([userId])
 }
- 

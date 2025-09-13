@@ -1,28 +1,32 @@
-// Crée le premier compte SUPERADMIN depuis le .env
+// prisma/seed.mjs
 import 'dotenv/config';
-import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
+import { PrismaClient } from '@prisma/client';
+
 const prisma = new PrismaClient();
 
-async function main(){
-  const email = process.env.SUPERADMIN_EMAIL;
-  const name  = process.env.SUPERADMIN_NAME || 'Super Admin';
-  const pass  = process.env.SUPERADMIN_PASSWORD;
-  if (!email || !pass){
-    console.error('❌ SUPERADMIN_EMAIL et SUPERADMIN_PASSWORD requis dans .env');
-    process.exit(1);
-  }
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing){
-    console.log('ℹ️ Superadmin déjà présent :', existing.email);
-    return;
-  }
-  const passwordHash = await bcrypt.hash(pass, 12);
-  const user = await prisma.user.create({
-    data: { email, name, role:'SUPERADMIN', passwordHash, settings: { create: { difficulty: 20 } } }
+async function main() {
+  const email = process.env.SUPERADMIN_EMAIL || 'seb@example.com';
+  const name  = process.env.SUPERADMIN_NAME  || 'Sebastien';
+  const pass  = process.env.SUPERADMIN_PASSWORD || 'changeme';
+
+  const hash = await bcrypt.hash(pass, 12);
+
+  // Upsert du superadmin
+  const user = await prisma.user.upsert({
+    where:  { email },
+    update: { name, role: 'SUPERADMIN', passwordHash: hash, status: 'ACTIVE' },
+    create: { email, name, role: 'SUPERADMIN', passwordHash: hash, status: 'ACTIVE' }
   });
-  console.log('✅ Superadmin créé :', user.email);
+
+  // Crée les settings s'ils n'existent pas
+  await prisma.setting.upsert({
+    where: { userId: user.id },
+    update: { }, // rien à mettre à jour ici
+    create: { userId: user.id, difficulty: 20 }
+  });
+
+  console.log(`✅ Superadmin upsert : ${email}`);
 }
 
-main().catch(e=>{ console.error(e); process.exit(1); })
-       .finally(async ()=>{ await prisma.$disconnect(); });
+main().then(()=>process.exit(0)).catch(e=>{ console.error(e); process.exit(1); });
